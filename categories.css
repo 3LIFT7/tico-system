@@ -1,0 +1,433 @@
+/* 
+   TICO - Alibaba-style Product Listing / Categories Page
+   Professional B2B Product Grid Layout
+*/
+
+/* ── Page Title Banner ── */
+.page-title {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+  color: #fff;
+  padding: 48px 0 44px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.page-title::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+.page-title h1 {
+  font-size: 28px;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 10px;
+  position: relative;
+  letter-spacing: -0.3px;
+}
+
+.page-title p {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 15px;
+  max-width: 600px;
+  margin: 0 auto;
+  position: relative;
+  line-height: 1.6;
+}
+
+/* ── Category Navigation Bar ── */
+.category-icons {
+  padding: 0;
+  background: #fff;
+  border-bottom: 1px solid #e8e8e8;
+  position: sticky;
+  top: 64px;
+  z-index: 100;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.category-icons .icon-grid {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 0;
+}
+
+.category-icons .icon-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 28px;
+  text-decoration: none;
+  color: #666;
+  font-size: 14px;
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  width: auto;
+  text-align: left;
+}
+
+.category-icons .icon-card i {
+  font-size: 18px;
+  color: #999;
+  transition: color 0.25s ease;
+  margin-bottom: 0;
+}
+
+.category-icons .icon-card span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.category-icons .icon-card:hover {
+  color: #ff6a00;
+  background: #fff7f0;
+  transform: none;
+  box-shadow: none;
+  border-color: transparent;
+  border-bottom-color: #ff6a00;
+}
+
+.category-icons .icon-card:hover i {
+  color: #ff6a00;
+  transform: none;
+}
+
+.category-icons .icon-card.active {
+  color: #ff6a00;
+  border-bottom-color: #ff6a00;
+  background: #fff7f0;
+  transform: none;
+  box-shadow: none;
+}
+
+.category-icons .icon-card.active i {
+  color: #ff6a00;
+}
+
+/* ── Results Info Bar ── */
+.results-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  margin-bottom: 4px;
+}
+
+.results-count {
+  font-size: 14px;
+  color: #666;
+}
+
+.results-count strong {
+  color: #191919;
+  font-weight: 700;
+}
+
+.sort-options {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  color: #999;
+}
+
+.sort-options select {
+  padding: 8px 14px;
+  border: 1px solid #e8e8e8;
+  border-radius: 4px;
+  font-size: 13px;
+  color: #191919;
+  background: #fff;
+  cursor: pointer;
+  outline: none;
+}
+
+/* ── Product Grid ── */
+.products {
+  padding: 24px 0 60px;
+  background-color: #f5f5f5;
+}
+
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+/* ── Alibaba-style Product Card ── */
+.product-card {
+  background: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  position: relative;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+  border-color: #ff6a00;
+}
+
+/* Product Image */
+.product-card .card-image-wrap {
+  position: relative;
+  width: 100%;
+  padding-top: 100%; /* 1:1 aspect ratio like Alibaba */
+  overflow: hidden;
+  background: #fafafa;
+}
+
+.product-card .card-image-wrap img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+.product-card:hover .card-image-wrap img {
+  transform: scale(1.06);
+}
+
+/* Card Body */
+.product-card .card-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.product-card .card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #191919;
+  line-height: 1.45;
+  margin-bottom: 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 40px;
+  transition: color 0.2s ease;
+}
+
+.product-card:hover .card-title {
+  color: #ff6a00;
+}
+
+/* Price Row */
+.product-card .card-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.product-card .card-price {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ff6a00;
+  line-height: 1;
+}
+
+.product-card .card-price-unit {
+  font-size: 12px;
+  color: #999;
+  font-weight: 400;
+}
+
+/* Min Order */
+.product-card .card-min-order {
+  font-size: 12px;
+  color: #999;
+  margin-bottom: 12px;
+}
+
+.product-card .card-min-order strong {
+  color: #666;
+}
+
+/* Supplier Row */
+.product-card .card-supplier {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-card .supplier-avatar {
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(135deg, #ff6a00, #ff9f43);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.product-card .supplier-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.product-card .supplier-info .s-name {
+  font-size: 12px;
+  color: #666;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-card .supplier-info .s-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  color: #00a950;
+  font-weight: 600;
+}
+
+.product-card .supplier-info .s-badge i {
+  font-size: 9px;
+}
+
+/* View button */
+.product-card .card-view-btn {
+  display: block;
+  text-align: center;
+  padding: 10px 16px;
+  margin: 12px 16px 16px;
+  background: transparent;
+  border: 1.5px solid #ff6a00;
+  color: #ff6a00;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.25s ease;
+}
+
+.product-card .card-view-btn:hover {
+  background: #ff6a00;
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(255, 106, 0, 0.3);
+}
+
+/* No products message */
+.products .no-products-msg {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 80px 24px;
+  color: #999;
+  font-size: 16px;
+}
+
+.products .no-products-msg i {
+  display: block;
+  font-size: 48px;
+  color: #ddd;
+  margin-bottom: 16px;
+}
+
+/* ── Footer ── */
+.footer {
+  background: #1a1a2e;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+  padding: 28px 0;
+  font-size: 14px;
+}
+
+.footer p {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .product-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .product-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  .page-title {
+    padding: 36px 0;
+  }
+
+  .page-title h1 {
+    font-size: 22px;
+  }
+
+  .category-icons .icon-card {
+    padding: 14px 20px;
+  }
+
+  .product-card .card-body {
+    padding: 12px;
+  }
+
+  .product-card .card-title {
+    font-size: 13px;
+    min-height: 36px;
+  }
+
+  .product-card .card-price {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 480px) {
+  .product-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .category-icons .icon-grid {
+    justify-content: flex-start;
+    padding: 0 8px;
+  }
+
+  .product-card .card-view-btn {
+    margin: 8px 12px 12px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+}
