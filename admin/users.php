@@ -5,7 +5,11 @@
  * File: admin/users.php
  */
 session_start();
-// Removed mocks
+
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'Admin') {
+    header("Location: ../auth.php");
+    exit;
+}
 
 require_once '../config/database.php';
 
@@ -44,15 +48,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['user_id']) && isset($
 }
 
 // Fetch Users
-$users = $pdo->query("SELECT * FROM users ORDER BY created_at DESC")->fetchAll();
+$search = $_GET['search'] ?? '';
+try {
+    $sql = "SELECT * FROM users WHERE 1=1";
+    $params = [];
+    if (!empty($search)) {
+        $sql .= " AND (name LIKE ? OR email LIKE ?)";
+        $params = ["%$search%", "%$search%"];
+    }
+    $sql .= " ORDER BY created_at DESC";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $users = $stmt->fetchAll();
+} catch (PDOException $e) {
+    $msg = "<div class='alert alert-danger mt-3'>Query error: " . htmlspecialchars($e->getMessage()) . "</div>";
+    $users = [];
+}
 
 include_once 'includes/header.php';
 include_once 'includes/sidebar.php';
 ?>
 
 <div class="row">
+    <div class="col-12 d-flex justify-content-between align-items-center mb-4">
+        <h3 class="mb-0">Manage Users</h3>
+        <form method="GET" class="d-flex gap-2">
+            <input type="text" name="search" class="form-control form-control-sm" placeholder="Search users..." value="<?= htmlspecialchars($search) ?>" style="width: 250px;">
+            <button type="submit" class="btn btn-sm btn-primary">Search</button>
+            <?php if (!empty($search)): ?>
+                <a href="users.php" class="btn btn-sm btn-outline-secondary">Clear</a>
+            <?php endif; ?>
+        </form>
+    </div>
     <div class="col-12">
-        <h3 class="mb-4">Manage Users</h3>
         <?= $msg ?>
     </div>
 </div>
@@ -92,6 +120,11 @@ include_once 'includes/sidebar.php';
                                     </td>
                                     <td><?= date('M d, Y', strtotime($u['created_at'])) ?></td>
                                     <td>
+                                        <!-- Details Button -->
+                                        <a href="user_detail.php?id=<?= $u['user_id'] ?>" class="btn btn-sm btn-outline-primary me-1" title="View details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+
                                         <!-- Role Toggle Form -->
                                         <form action="users.php" method="POST" class="d-inline">
                                             <input type="hidden" name="user_id" value="<?= $u['user_id'] ?>">

@@ -6,6 +6,7 @@
     min-height: 100vh;
     background: linear-gradient(135deg, #1a1d2e 0%, #2d3748 50%, #1a1d2e 100%);
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 20px;
@@ -17,9 +18,9 @@
     border-radius: 20px;
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
     overflow: hidden;
-    max-width: 900px;
+    max-width: 480px;
     width: 100%;
-    min-height: 550px;
+    min-height: 500px;
 }
 
 /* Left Side - Form */
@@ -36,13 +37,21 @@
 }
 
 .auth-logo {
-    display: inline-block;
-    font-size: 2rem;
-    font-weight: 800;
-    color: var(--primary-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     text-decoration: none;
     margin-bottom: 16px;
-    letter-spacing: 1px;
+    font-size: 2.2rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--dark-bg) !important;
+}
+
+.auth-logo .logo-img {
+    height: 60px;
+    width: auto;
+    object-fit: contain;
 }
 
 .auth-header h2 {
@@ -149,18 +158,7 @@
     text-decoration: underline;
 }
 
-/* Right Side - Marketing Content */
-.auth-side {
-    flex: 1;
-    background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
-    padding: 50px 40px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    color: var(--white);
-    position: relative;
-    overflow: hidden;
-}
+/* Right Side - Marketing Content (Removed) */
 
 .auth-side::before {
     content: '';

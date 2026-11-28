@@ -1,12 +1,15 @@
-<?php
+﻿<?php
 
 /**
  * Manage Payments
  * File: admin/payments.php
  */
 session_start();
-// Mocking session
 
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'Admin') {
+    header("Location: ../auth.php");
+    exit;
+}
 
 require_once '../config/database.php';
 
@@ -85,7 +88,7 @@ include_once 'includes/sidebar.php';
                                     <td>#TXN-<?= str_pad($pay['payment_id'], 4, '0', STR_PAD_LEFT) ?></td>
                                     <td><?= htmlspecialchars($pay['customer_name']) ?></td>
                                     <td>#<?= htmlspecialchars($pay['order_id']) ?></td>
-                                    <td>$<?= number_format($pay['amount'], 2) ?></td>
+                                    <td>SDG <?= number_format($pay['amount'], 2) ?></td>
                                     <td>
                                         <i class="fas fa-money-check-alt text-secondary me-1"></i>
                                         <?= htmlspecialchars($pay['payment_method']) ?>

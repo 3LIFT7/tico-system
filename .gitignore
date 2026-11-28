@@ -1,0 +1,40 @@
+# ======================================================
+# TICO System - Git Ignore Rules
+# ======================================================
+
+# Environment variables - NEVER commit this!
+.env
+.env.local
+.env.*.local
+
+# AI assistant API key - NEVER commit this!
+config/ai_config.php
+
+# Composer vendor directory (install via: composer install)
+vendor/
+
+# Node.js dependencies (install via: npm install)
+node_modules/
+
+# Uploaded user files
+uploads/profiles/
+uploads/
+
+# Log files
+*.log
+logs/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# Local AI / scratch files
+.claude/
+scratch/
+scratch_db.php

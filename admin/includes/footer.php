@@ -1,3 +1,6 @@
+    <footer class="text-center text-muted small py-3 mt-4 border-top">
+        &copy; 2026 TICO (AL-Tarteel Investment Co. Ltd.) &mdash; Admin Panel
+    </footer>
     </div> <!-- /.container-fluid -->
     </div> <!-- /#content -->
 

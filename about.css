@@ -1,0 +1,125 @@
+/* --- About Us Page Specific Styles --- */
+
+.about-body {
+    background-color: var(--white);
+    font-family: 'Inter', sans-serif;
+    color: var(--text-main);
+}
+
+/* Hero Section handled by .page-title in style.css */
+
+/* Mission Section */
+.about-mission {
+    padding: 100px 0;
+}
+
+.mission-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+}
+
+.mission-image {
+    position: relative;
+}
+
+.mission-image img {
+    width: 100%;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xl);
+    transition: transform 0.5s ease;
+}
+
+.mission-image:hover img {
+    transform: translateY(-10px);
+}
+
+.mission-content h2 {
+    font-size: 2.5rem;
+    margin-bottom: 24px;
+    color: var(--dark-bg);
+    position: relative;
+}
+
+.mission-content h2::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    left: 0;
+    width: 60px;
+    height: 4px;
+    background: var(--primary-color);
+    border-radius: 2px;
+}
+
+.mission-content p {
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+}
+
+/* Core Values Section */
+.about-values {
+    padding: 100px 0;
+    background-color: var(--light-bg);
+}
+
+.values-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 40px;
+}
+
+.value-card {
+    background: var(--white);
+    padding: 50px 40px;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    transition: all 0.3s ease;
+    border: 1px solid transparent;
+}
+
+.value-card:hover {
+    transform: translateY(-10px);
+    border-color: var(--primary-color);
+    box-shadow: var(--shadow-xl);
+}
+
+.value-icon {
+    width: 64px;
+    height: 64px;
+    background: rgba(245, 124, 0, 0.1);
+    color: var(--primary-color);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 24px;
+}
+
+.value-card h3 {
+    font-size: 1.5rem;
+    margin-bottom: 16px;
+    color: var(--dark-bg);
+}
+
+.value-card p {
+    color: var(--text-muted);
+    line-height: 1.6;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .mission-grid { gap: 40px; }
+}
+
+@media (max-width: 900px) {
+    .mission-grid { 
+        grid-template-columns: 1fr; 
+        gap: 60px;
+    }
+    .values-grid { grid-template-columns: 1fr; }
+}

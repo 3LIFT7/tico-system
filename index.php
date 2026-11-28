@@ -1,217 +1,215 @@
 <?php session_start(); ?>
-<!DOCTYPE html>
-<html lang="en">
+<?php
+require_once 'config/database.php';
 
-<head>
-    <meta charset="UTF-8">
-    <title>TICO | Poultry Equipment Solutions</title>
-    <link rel="stylesheet" href="style.css">
-    <!-- Font Awesome Icons for category icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-</head>
+// ── Representative photo per category (real product images) ────────────────
+function tc_rep_image(PDO $pdo, string $categoryName): ?string {
+    $s = $pdo->prepare(
+        "SELECT p.image FROM products p
+         JOIN categories c ON p.category_id = c.category_id
+         WHERE c.category_name = ? AND p.is_hidden = 0
+           AND p.image IS NOT NULL AND p.image <> ''
+         ORDER BY p.is_featured DESC, p.product_id DESC LIMIT 1"
+    );
+    $s->execute([$categoryName]);
+    $img = $s->fetchColumn();
+    return $img ? 'images/products/' . $img : null;
+}
 
-<body>
+$catData = [
+    'egg' => [
+        'name'  => 'Egg Production Equipment',
+        'icon'  => 'fa-egg',
+        'line'  => 'Automated laying, collection, and grading systems built for consistent throughput.',
+        'img'   => tc_rep_image($pdo, 'Egg Production Equipment'),
+    ],
+    'slaughter' => [
+        'name'  => 'Slaughtering Equipment',
+        'icon'  => 'fa-drumstick-bite',
+        'line'  => 'Processing and slaughter lines engineered for hygiene, yield, and uptime.',
+        'img'   => tc_rep_image($pdo, 'Slaughtering Equipment'),
+    ],
+    'feeding' => [
+        'name'  => 'Poultry Feeding Equipment',
+        'icon'  => 'fa-bowl-food',
+        'line'  => 'Precise feeding and watering lines that cut waste and support flock health.',
+        'img'   => tc_rep_image($pdo, 'Poultry Feeding Equipment'),
+    ],
+];
+$fallbackImg = 'images/about_mission.png';
 
-    <!-- Header -->
-    <header class="header" id="mainHeader">
-        <div class="container header-flex">
-            <a href="index.php" class="logo">TICO</a>
+// ── Featured products ───────────────────────────────────────────────────────
+$featStmt = $pdo->prepare(
+    "SELECT p.*, c.category_name FROM products p
+     JOIN categories c ON p.category_id = c.category_id
+     WHERE p.is_featured = 1 AND p.is_hidden = 0 ORDER BY p.product_id DESC LIMIT 8"
+);
+$featStmt->execute();
+$featuredProducts = $featStmt->fetchAll();
 
-            <!-- Mobile Menu Toggle -->
-            <button class="header-toggle" id="mobileMenuToggle" aria-label="Toggle navigation">
-                <i class="fa-solid fa-bars"></i>
-            </button>
+$path_prefix = '';
+$page_css = 'assets/css/home.css';
+include_once 'includes/header.php';
+?>
 
-            <nav class="nav" id="mainNav">
-                <a href="index.php" class="active">Home</a>
-                <a href="categories.php">Products</a>
-                <a href="services.php">Services</a>
-                <a href="#about">About Us</a>
-                <a href="#contact">Contact</a>
+<div class="tc-home">
 
-                <?php if (isset($_SESSION['user_id'])): ?>
-                    <?php
-                    $displayName = isset($_SESSION['full_name']) ? $_SESSION['full_name'] : (isset($_SESSION['username']) ? $_SESSION['username'] : 'User');
-                    $initial = !empty($displayName) ? strtoupper(substr($displayName, 0, 1)) : 'U';
-                    ?>
-                    <a href="profile.php" class="user-avatar-link" title="<?php echo htmlspecialchars($displayName); ?>">
-                        <div class="user-avatar">
-                            <?php echo $initial; ?>
-                        </div>
-                    </a>
-                    <a href="logout.php" class="btn-outline btn-logout">
-                        <i class="fa-solid fa-right-from-bracket"></i> Logout
-                    </a>
-                <?php else: ?>
-                    <a class="btn-outline" href="login.php">
-                        <i class="fa-solid fa-right-to-bracket"></i> Login
-                    </a>
-                    <a class="btn" href="register.php">
-                        <i class="fa-solid fa-user-plus"></i> Register
-                    </a>
-                <?php endif; ?>
-            </nav>
-        </div>
-    </header>
-
-    <!-- Hero Section with Video -->
-    <section class="hero-video">
-        <video autoplay muted loop playsinline class="bg-video">
+    <!-- ===================== HERO ===================== -->
+    <section class="tc-hero">
+        <video class="tc-hero__video" autoplay muted loop playsinline>
             <source src="videos/Untitled design (1).mp4" type="video/mp4">
-            Your browser does not support the video tag.
         </video>
+        <div class="tc-hero__scrim"></div>
 
-        <div class="video-overlay"></div>
-
-        <div class="hero-content">
-            <h1>
-                PROFESSIONAL POULTRY EQUIPMENT<br>
-                FOR MODERN PROCESSING OPERATIONS
-            </h1>
-            <p>
-                AL-Tarteel Investment Co. Ltd. (TICO) supplies reliable poultry
-                processing and production equipment for modern farming systems.
-            </p>
-        </div>
-    </section>
-
-    <!-- Product Categories Section -->
-    <section class="product-categories">
-        <div class="category-intro">
-            <h2>Our Product Range</h2>
-            <p>
-                Explore our comprehensive range of high-performance poultry equipment.
-                From automated egg production and gentle handling systems to advanced slaughter lines
-                and efficient feeding solutions, TICO provides the technology you need for modern farming.
-            </p>
-        </div>
-
-        <div class="container icon-grid">
-            <a href="categories.php?category=egg" class="icon-card">
-                <i class="fa-solid fa-egg"></i>
-                <span>Egg Production Equipment</span>
-            </a>
-
-            <a href="categories.php?category=slaughter" class="icon-card">
-                <i class="fa-solid fa-drumstick-bite"></i>
-                <span>Slaughtering Equipment</span>
-            </a>
-
-            <a href="categories.php?category=feeding" class="icon-card">
-                <i class="fa-solid fa-bowl-food"></i>
-                <span>Poultry Feeding Equipment</span>
-            </a>
-        </div>
-    </section>
-
-    <!-- Service Section -->
-    <section class="service-section" id="services">
-        <div class="container">
-            <div class="service-grid">
-                <div class="service-img">
-                    <img src="images/service_poultry_maintenance.png" alt="Poultry Service Engineering">
-                </div>
-                <div class="service-text">
-                    <h2>Service</h2>
-                    <p>
-                        To support our customers with the optimum service solutions, we focus
-                        on tailoring service partnerships to our customers’ specific
-                        requirements. Each service solution is designed as a partnership
-                        between our local service specialists and customers, to ensure it
-                        addresses specific needs.
-                    </p>
-                    <p>
-                        At TICO, we envision a world where food is produced safely, sustainably
-                        and affordably. These goals are only achievable through close
-                        collaboration with our customers and partners around the world.
-                    </p>
-                    <p>
-                        Our extensive global sales and service network spans 30 countries and
-                        six continents, so expert help is close at hand wherever you are. We
-                        believe in global knowledge and local solutions.
-                    </p>
+        <div class="tc-shell">
+            <div class="tc-hero__inner">
+                <span class="tc-hero__eyebrow">Poultry engineering since 2010</span>
+                <h1>Advanced poultry equipment<br>for operations that <span class="tc-hi">scale</span>.</h1>
+                <p class="tc-hero__sub">
+                    High-performance, sustainable machinery for egg production, processing,
+                    and feeding, built to run hard and last.
+                </p>
+                <div class="tc-hero__cta">
+                    <a href="categories.php" class="tc-btn">
+                        Browse Equipment <i class="fa-solid fa-arrow-right"></i>
+                    </a>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- Company Overview / Info Bar -->
-    <section class="overview" id="about">
-        <div class="container overview-grid">
-            <div class="overview-column">
-                <h3>About Us</h3>
+    <!-- ===================== CATEGORY BENTO ===================== -->
+    <section class="tc-sec tc-sec--paper2">
+        <div class="tc-shell">
+            <div class="tc-head" data-reveal>
+                <h2>Built for every stage of poultry production</h2>
                 <p>
-                    AL-Tarteel Investment Co. Ltd. (TICO) is a specialized supplier of poultry processing,
-                    feeding, and egg production equipment designed for modern, large-scale operations.
-                    This web-based system provides a structured platform where stakeholders can browse
-                    product categories, access technical and operational information, and maintain
-                    consistent communication with the company.
+                    From the laying house to the processing floor, TICO supplies the equipment
+                    that keeps modern poultry operations running at scale.
                 </p>
             </div>
 
-            <div class="overview-column" id="contact">
-                <h3>Contact Us</h3>
-                <p><strong>Company Name:</strong> AL-Tarteel Investment Co. Ltd. (TICO)</p>
-                <p><strong>Email:</strong> altarteelinvesment@gmail.com</p>
-                <p><strong>Phone:</strong> +249 12 384 7221</p>
-                <p><strong>Location:</strong> Khartoum, Sudan</p>
+            <div class="tc-bento">
+                <?php
+                $i = 0;
+                foreach ($catData as $slug => $cat):
+                    $img = $cat['img'] ?: $fallbackImg;
+                    $lead = ($i === 0) ? ' tc-cat--lead' : '';
+                ?>
+                <a href="categories.php?category=<?= $slug ?>" class="tc-cat<?= $lead ?>" data-reveal style="--tc-delay: <?= $i * 90 ?>ms;">
+                    <img class="tc-cat__img" src="<?= htmlspecialchars($img) ?>" alt="<?= htmlspecialchars($cat['name']) ?>">
+                    <div class="tc-cat__veil"></div>
+                    <div class="tc-cat__body">
+                        <span class="tc-cat__icon"><i class="fa-solid <?= $cat['icon'] ?>"></i></span>
+                        <h3 class="tc-cat__name"><?= htmlspecialchars($cat['name']) ?></h3>
+                        <p class="tc-cat__line"><?= htmlspecialchars($cat['line']) ?></p>
+                        <span class="tc-cat__go">View range <i class="fa-solid fa-arrow-right"></i></span>
+                    </div>
+                </a>
+                <?php $i++; endforeach; ?>
             </div>
         </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <p>© 2026 AL-Tarteel Investment Co. Ltd. (TICO). All rights reserved.</p>
+    <?php if (!empty($featuredProducts)): ?>
+    <!-- ===================== FEATURED GRID ===================== -->
+    <section class="tc-sec tc-sec--paper">
+        <div class="tc-shell">
+            <div class="tc-feat__top" data-reveal>
+                <div class="tc-head">
+                    <span class="tc-eyebrow">Featured equipment</span>
+                    <h2>Top picks for your operation</h2>
+                </div>
+            </div>
+
+            <div class="tc-grid">
+                <?php foreach ($featuredProducts as $idx => $fp):
+                    $imgSrc   = !empty($fp['image']) ? 'images/products/' . htmlspecialchars($fp['image']) : 'images/default-product.jpg';
+                    $isRFQ    = ($fp['price_type'] === 'RFQ_Only');
+                    $hasPrice = !$isRFQ && $fp['price'] > 0;
+                ?>
+                <a href="product.php?id=<?= $fp['product_id'] ?>" class="tc-card" data-reveal style="--tc-delay: <?= ($idx % 4) * 70 ?>ms;">
+                    <div class="tc-card__media">
+                        <img src="<?= $imgSrc ?>" alt="<?= htmlspecialchars($fp['product_name']) ?>">
+                        <span class="tc-card__tag"><?= htmlspecialchars($fp['category_name']) ?></span>
+                    </div>
+                    <div class="tc-card__body">
+                        <?php if ($fp['model']): ?>
+                            <span class="tc-card__model"><?= htmlspecialchars($fp['model']) ?></span>
+                        <?php endif; ?>
+                        <h3 class="tc-card__title"><?= htmlspecialchars($fp['product_name']) ?></h3>
+                        <div class="tc-card__foot">
+                            <?php if ($isRFQ): ?>
+                                <span class="tc-card__quote">Request quote</span>
+                            <?php elseif ($hasPrice): ?>
+                                <span class="tc-card__price">SDG <?= number_format($fp['price'], 0) ?></span>
+                            <?php else: ?>
+                                <span class="tc-card__ask">Price on request</span>
+                            <?php endif; ?>
+                            <span class="tc-card__view">View details</span>
+                        </div>
+                    </div>
+                </a>
+                <?php endforeach; ?>
+            </div>
+
+            <div class="tc-feat__more" data-reveal>
+                <a href="categories.php" class="tc-btn-ghost is-onlight">
+                    Browse Equipment <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
         </div>
-    </footer>
+    </section>
+    <?php endif; ?>
 
-    <script>
-        // Mobile Menu Toggle
-        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
-        const mainNav = document.getElementById('mainNav');
-        const header = document.getElementById('mainHeader');
+    <!-- ===================== SERVICE SPLIT ===================== -->
+    <section class="tc-sec tc-sec--paper2" id="services">
+        <div class="tc-shell">
+            <div class="tc-split">
+                <div class="tc-split__media" data-reveal>
+                    <a href="services.php">
+                        <img src="images/service_poultry_maintenance.png" alt="TICO field service engineer maintaining poultry equipment">
+                    </a>
+                </div>
+                <div class="tc-split__text" data-reveal style="--tc-delay: 90ms;">
+                    <h2>Service that keeps you running</h2>
+                    <p>
+                        Reliable equipment is only half the job. Our local specialists handle
+                        installation, preventative maintenance, and rapid troubleshooting so
+                        your lines stay productive.
+                    </p>
+                    <p>
+                        With a presence across six continents, we pair global engineering depth
+                        with responsive, on-the-ground support. Wherever you operate, expert
+                        help is close by.
+                    </p>
+                    <a href="services.php" class="tc-btn-ghost is-onlight">
+                        Explore Services <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
 
-        if (mobileMenuToggle) {
-            mobileMenuToggle.addEventListener('click', () => {
-                mainNav.classList.toggle('active');
-                const icon = mobileMenuToggle.querySelector('i');
-                icon.classList.toggle('fa-bars');
-                icon.classList.toggle('fa-xmark');
-            });
+</div>
+
+<script>
+    (function () {
+        var els = document.querySelectorAll('.tc-home [data-reveal]');
+        if (!('IntersectionObserver' in window) || !els.length) {
+            els.forEach(function (el) { el.classList.add('is-in'); });
+            return;
         }
-
-        // Header Scroll Effect
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 50) {
-                header.classList.add('scrolled');
-            } else {
-                header.classList.remove('scrolled');
-            }
-        });
-
-        // Smooth scroll for anchor links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function(e) {
-                const href = this.getAttribute('href');
-                if (href !== '#' && href.length > 1) {
-                    const target = document.querySelector(href);
-                    if (target) {
-                        e.preventDefault();
-                        target.scrollIntoView({
-                            behavior: 'smooth',
-                            block: 'start'
-                        });
-                        // Close mobile menu if open
-                        mainNav.classList.remove('active');
-                        const icon = mobileMenuToggle?.querySelector('i');
-                        icon?.classList.add('fa-bars');
-                        icon?.classList.remove('fa-xmark');
-                    }
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-in');
+                    io.unobserve(entry.target);
                 }
             });
-        });
-    </script>
-</body>
+        }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' });
+        els.forEach(function (el) { io.observe(el); });
+    })();
+</script>
 
-</html>
+<?php include_once 'includes/footer.php'; ?>

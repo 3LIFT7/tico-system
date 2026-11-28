@@ -1,222 +1,310 @@
-<?php
-include 'db_connection.php';
+﻿<?php
+session_start();
+require_once 'config/database.php';
 
-// Get the category slug from the URL, default to 'egg' if not set
-$category_slug = isset($_GET['category']) ? $_GET['category'] : 'egg';
+// Get the category slug from the URL, default to 'all' if not set
+$category_slug = isset($_GET['category']) ? $_GET['category'] : 'all';
 
 // Map slug to actual category_name in tico_system
 $category_mapping = [
-    'egg' => 'Egg Production Equipment',
+    'all'       => 'All Products',
+    'egg'       => 'Egg Production Equipment',
     'slaughter' => 'Slaughtering Equipment',
-    'feeding' => 'Poultry Feeding Equipment'
+    'feeding'   => 'Poultry Feeding Equipment'
 ];
-$mapped_name = $category_mapping[$category_slug] ?? 'Egg Production Equipment';
+$mapped_name = $category_mapping[$category_slug] ?? 'All Products';
 
-// 1. Get Category ID
-$stmt = $conn->prepare("SELECT category_id as id, category_name as name, description FROM categories WHERE category_name = ?");
-$stmt->bind_param("s", $mapped_name);
-$stmt->execute();
-$result = $stmt->get_result();
-$category = $result->fetch_assoc();
-
-// If category not found, default to first one or handle error
-if (!$category) {
-    // Fallback logic or error page
-    $category_slug = 'egg';
-    // Re-query (simplified for this example)
-    $category = ['name' => 'All Products', 'description' => 'Browse our complete range of professional poultry equipment.'];
-}
-
-// 2. Fetch Products for this Category
-$product_count = 0;
-if (isset($category['id'])) {
-    $stmt_products = $conn->prepare("SELECT product_id as id, product_name as name, description, price, image as image_url FROM products WHERE category_id = ?");
-    $stmt_products->bind_param("i", $category['id']);
-    $stmt_products->execute();
-    $products_result = $stmt_products->get_result();
-    $product_count = $products_result->num_rows;
+// 1. Fetch category info
+if ($category_slug !== 'all') {
+    try {
+        $stmt = $pdo->prepare("SELECT category_id, category_name AS name, description FROM categories WHERE category_name = ? LIMIT 1");
+        $stmt->execute([$mapped_name]);
+        $category = $stmt->fetch();
+    } catch (PDOException $e) {
+        $category = null;
+    }
 } else {
-    // If we handle "All", logic goes here. For now, empty or redirect.
-    $products_result = false;
+    $category = null;
 }
+
+if (!$category) {
+    $category = ['name' => 'All Products', 'description' => 'Browse our complete range of professional poultry equipment.', 'category_id' => 0];
+}
+
+// 2. Fetch products
+$products = [];
+$product_count = 0;
+try {
+    if ($category_slug === 'all') {
+        $stmt = $pdo->prepare(
+            "SELECT p.product_id, p.product_name, p.description, p.price, p.price_type,
+                    p.image, p.key_features, p.throughput_rate, p.model, p.is_system,
+                    COALESCE(AVG(r.rating), 0) AS avg_rating, COUNT(r.review_id) AS total_reviews
+             FROM products p
+             LEFT JOIN product_reviews r ON p.product_id = r.product_id
+             WHERE p.is_hidden = 0
+             GROUP BY p.product_id
+             ORDER BY p.product_id DESC"
+        );
+        $stmt->execute();
+    } else if (!empty($category['category_id'])) {
+        $stmt = $pdo->prepare(
+            "SELECT p.product_id, p.product_name, p.description, p.price, p.price_type,
+                    p.image, p.key_features, p.throughput_rate, p.model, p.is_system,
+                    COALESCE(AVG(r.rating), 0) AS avg_rating, COUNT(r.review_id) AS total_reviews
+             FROM products p
+             LEFT JOIN product_reviews r ON p.product_id = r.product_id
+             WHERE p.category_id = ? AND p.is_hidden = 0
+             GROUP BY p.product_id
+             ORDER BY p.product_id DESC"
+        );
+        $stmt->execute([$category['category_id']]);
+    }
+    
+    if (isset($stmt)) {
+        $products = $stmt->fetchAll();
+        $product_count = count($products);
+    }
+} catch (PDOException $e) {
+    $products = [];
+}
+$page_title = 'TICO | ' . $category['name'];
+$page_description = $category['name'] . ' — Browse TICO\'s professional poultry equipment catalog. Industrial-grade machinery for modern farming operations.';
+$page_css = ['categories.css', 'assets/css/ui-improvements.css'];
+$path_prefix = '';
+include_once 'includes/header.php';
 ?>
-<!DOCTYPE html>
-<html lang="en">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="<?php echo htmlspecialchars($category['name']); ?> — Browse TICO's professional poultry equipment catalog. Industrial-grade machinery for modern farming operations.">
-    <title>TICO | <?php echo htmlspecialchars($category['name']); ?></title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="categories.css">
-    <link rel="stylesheet" href="assets/css/ui-improvements.css">
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-    <!-- Google Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-</head>
+    <main class="site-content">
+        <!-- Page Title Banner -->
+        <section class="page-title">
+            <div class="container">
+                <span class="page-title__eyebrow">Equipment catalog</span>
+                <h1><?php echo htmlspecialchars($category['name']); ?></h1>
+                <p><?php echo htmlspecialchars($category['description']); ?></p>
 
-<body>
+                <!-- Smart Search Bar -->
+                <div class="cat-search">
+                    <i class="fa-solid fa-magnifying-glass cat-search__icon" aria-hidden="true"></i>
+                    <input type="text" id="smartSearch" class="cat-search__input"
+                           placeholder="Search by name, model, or keyword&hellip;"
+                           aria-label="Search products">
+                </div>
+            </div>
+        </section>
 
-    <!-- Header -->
-    <header class="header" id="mainHeader">
-        <div class="container header-flex">
-            <a href="index.php" class="logo">TICO</a>
+        <!-- Category Navigation Bar -->
+        <section class="category-icons">
+            <div class="container icon-grid">
+                <a href="categories.php?category=all" class="icon-card <?php echo ($category_slug == 'all') ? 'active' : ''; ?>">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span>All Products</span>
+                </a>
 
-            <!-- Mobile Menu Toggle -->
-            <button class="header-toggle" id="mobileMenuToggle" aria-label="Toggle navigation">
-                <i class="fa-solid fa-bars"></i>
-            </button>
+                <a href="categories.php?category=egg" class="icon-card <?php echo ($category_slug == 'egg') ? 'active' : ''; ?>">
+                    <i class="fa-solid fa-egg"></i>
+                    <span>Egg Production</span>
+                </a>
 
-            <nav class="nav" id="mainNav">
-                <a href="index.php">Home</a>
-                <a href="categories.php" class="active">Products</a>
-                <a href="services.php">Services</a>
-                <a href="index.php#about">About Us</a>
-                <a href="index.php#contact">Contact</a>
-            </nav>
-        </div>
-    </header>
+                <a href="categories.php?category=slaughter" class="icon-card <?php echo ($category_slug == 'slaughter') ? 'active' : ''; ?>">
+                    <i class="fa-solid fa-drumstick-bite"></i>
+                    <span>Slaughtering</span>
+                </a>
 
-    <script>
-        // Mobile Menu Toggle
-        const mobileMenuToggle = document.getElementById('mobileMenuToggle');
-        const mainNav = document.getElementById('mainNav');
-        const header = document.getElementById('mainHeader');
-
-        if (mobileMenuToggle) {
-            mobileMenuToggle.addEventListener('click', () => {
-                mainNav.classList.toggle('active');
-                const icon = mobileMenuToggle.querySelector('i');
-                icon.classList.toggle('fa-bars');
-                icon.classList.toggle('fa-xmark');
-            });
-        }
-
-        // Header Scroll Effect
-        window.addEventListener('scroll', () => {
-            if (window.scrollY > 50) {
-                header.classList.add('scrolled');
-            } else {
-                header.classList.remove('scrolled');
-            }
-        });
-    </script>
-
-    <!-- Page Title Banner -->
-    <section class="page-title">
-        <div class="container">
-            <h1><?php echo htmlspecialchars($category['name']); ?></h1>
-            <p><?php echo htmlspecialchars($category['description']); ?></p>
-        </div>
-    </section>
-
-    <!-- Category Navigation Bar -->
-    <section class="category-icons">
-        <div class="container icon-grid">
-            <a href="categories.php?category=egg" class="icon-card <?php echo ($category_slug == 'egg') ? 'active' : ''; ?>">
-                <i class="fa-solid fa-egg"></i>
-                <span>Egg Production</span>
-            </a>
-
-            <a href="categories.php?category=slaughter" class="icon-card <?php echo ($category_slug == 'slaughter') ? 'active' : ''; ?>">
-                <i class="fa-solid fa-drumstick-bite"></i>
-                <span>Slaughtering</span>
-            </a>
-
-            <a href="categories.php?category=feeding" class="icon-card <?php echo ($category_slug == 'feeding') ? 'active' : ''; ?>">
-                <i class="fa-solid fa-bowl-food"></i>
-                <span>Feeding Systems</span>
-            </a>
-        </div>
-    </section>
+                <a href="categories.php?category=feeding" class="icon-card <?php echo ($category_slug == 'feeding') ? 'active' : ''; ?>">
+                    <i class="fa-solid fa-bowl-food"></i>
+                    <span>Feeding Systems</span>
+                </a>
+            </div>
+        </section>
 
     <!-- Products Grid -->
     <section class="products">
         <div class="container">
-            <!-- Results Info Bar -->
+
+            <!-- Results + sort bar -->
             <div class="results-bar">
-                <div class="results-count">
-                    <strong><?php echo $product_count; ?></strong> product<?php echo $product_count !== 1 ? 's' : ''; ?> found
-                </div>
+                <p class="results-count" id="resultsCount">
+                    <strong><?php echo $product_count; ?></strong>
+                    <?php echo $product_count === 1 ? 'product' : 'products'; ?>
+                </p>
                 <div class="sort-options">
-                    <span>Sort by:</span>
-                    <select>
-                        <option>Best Match</option>
-                        <option>Price: Low to High</option>
-                        <option>Price: High to Low</option>
-                        <option>Newest</option>
+                    <label for="sortSelect">Sort</label>
+                    <select id="sortSelect" aria-label="Sort products">
+                        <option value="default">Featured</option>
+                        <option value="name-asc">Name: A to Z</option>
+                        <option value="price-asc">Price: low to high</option>
+                        <option value="price-desc">Price: high to low</option>
                     </select>
                 </div>
             </div>
 
-            <div class="product-grid">
+            <div class="product-grid" id="productGrid">
                 <?php
-                if ($products_result && $products_result->num_rows > 0) {
-                    while ($product = $products_result->fetch_assoc()) {
-                        $img_file = !empty($product['image_url']) ? htmlspecialchars($product['image_url']) : 'default-product.jpg';
-                        $img_url = (strpos($img_file, 'images/') === false) ? 'images/products/' . $img_file : $img_file;
-                        $prod_name = htmlspecialchars($product['name']);
-                        $prod_desc = htmlspecialchars($product['description']);
-                        $prod_id = $product['product_id'] ?? $product['id'];
-                        $prod_price = isset($product['price']) ? $product['price'] : 0;
+                if (!empty($products)) {
+                    foreach ($products as $product) {
+                        $img_file   = !empty($product['image']) ? htmlspecialchars($product['image']) : 'default-product.jpg';
+                        $img_url    = (strpos($img_file, 'images/') === false) ? 'images/products/' . $img_file : $img_file;
+                        $prod_name  = htmlspecialchars($product['product_name']);
+                        $prod_id    = $product['product_id'];
+                        $prod_price = (float)$product['price'];
+                        $price_type = $product['price_type'] ?? 'Fixed';
+                        $model_txt  = !empty($product['model']) ? htmlspecialchars($product['model']) : '';
+
+                        // Price line
+                        if ($price_type === 'RFQ_Only') {
+                            $price_main  = 'Request Quote';
+                            $price_range = false;
+                        } elseif ($price_type === 'Starting_From' && $prod_price > 0) {
+                            $price_main  = 'SDG ' . number_format($prod_price, 2);
+                            $price_range = 'Starting From';
+                        } elseif ($price_type === 'Per_Bird' && $prod_price > 0) {
+                            $price_main  = 'SDG ' . number_format($prod_price, 4);
+                            $price_range = 'Per Bird/Unit';
+                        } elseif ($prod_price > 0) {
+                            $price_main  = 'SDG ' . number_format($prod_price, 2);
+                            $price_range = false;
+                        } else {
+                            $price_main  = 'Get Latest Price';
+                            $price_range = false;
+                        }
                 ?>
-                        <div class="product-card">
-                            <a href="product.php?id=<?php echo $prod_id; ?>" style="text-decoration: none; color: inherit; display: flex; flex-direction: column; height: 100%;">
-                                <!-- Product Image -->
+                        <div class="product-card" data-name="<?php echo htmlspecialchars(strtolower($product['product_name'])); ?>" data-price="<?php echo $prod_price; ?>">
+                            <a href="product.php?id=<?php echo $prod_id; ?>" class="card-link">
+
+                                <!-- Image -->
                                 <div class="card-image-wrap">
                                     <img src="<?php echo $img_url; ?>" alt="<?php echo $prod_name; ?>" loading="lazy">
                                 </div>
 
-                                <!-- Card Body -->
+                                <!-- Info -->
                                 <div class="card-body">
+
+                                    <!-- Name -->
                                     <div class="card-title"><?php echo $prod_name; ?></div>
 
-                                    <!-- Price Row -->
+                                    <!-- Reviews -->
+                                    <?php if ($product['total_reviews'] > 0): ?>
+                                    <div class="card-reviews">
+                                        <?php
+                                        $avg = round($product['avg_rating'], 1);
+                                        for ($i = 1; $i <= 5; $i++) {
+                                            if ($avg >= $i) echo '<i class="fa-solid fa-star"></i>';
+                                            else if ($avg >= $i - 0.5) echo '<i class="fa-solid fa-star-half-stroke"></i>';
+                                            else echo '<i class="fa-regular fa-star"></i>';
+                                        }
+                                        ?>
+                                        <span class="card-reviews__count">(<?php echo $product['total_reviews']; ?>)</span>
+                                    </div>
+                                    <?php else: ?>
+                                    <div class="card-reviews card-reviews--empty">
+                                        <i class="fa-regular fa-star"></i> No reviews yet
+                                    </div>
+                                    <?php endif; ?>
+
+                                    <!-- Price -->
                                     <div class="card-price-row">
-                                        <?php if ($prod_price > 0): ?>
-                                            <span class="card-price">$<?php echo number_format($prod_price, 2); ?></span>
-                                            <span class="card-price-unit">/ Set</span>
-                                        <?php else: ?>
-                                            <span class="card-price" style="font-size: 15px;">Get Quote</span>
+                                        <?php if ($price_range): ?>
+                                            <span class="card-price-label"><?php echo $price_range; ?></span>
                                         <?php endif; ?>
+                                        <span class="card-price"><?php echo $price_main; ?></span>
                                     </div>
 
-                                    <!-- Min Order -->
-                                    <div class="card-min-order">
-                                        <strong>Min. Order:</strong> 1 Set
-                                    </div>
-
-                                    <!-- Supplier Row -->
-                                    <div class="card-supplier">
-                                        <div class="supplier-avatar">T</div>
-                                        <div class="supplier-info">
-                                            <div class="s-name">TICO</div>
-                                        </div>
-                                    </div>
-                                </div>
+                                </div><!-- /card-body -->
                             </a>
-                            <a href="product.php?id=<?php echo $prod_id; ?>" class="card-view-btn">View Details</a>
                         </div>
                 <?php
                     }
                 } else {
-                    echo '<div class="no-products-msg"><i class="fa-solid fa-box-open"></i>No products found in this category.</div>';
+                    ?>
+                    <div class="no-products-msg">
+                        <i class="fa-solid fa-box-open"></i>
+                        <p class="no-products-msg__title">No products in this category yet</p>
+                        <p class="no-products-msg__sub">We're adding equipment here. In the meantime, browse the full catalog.</p>
+                        <a href="categories.php?category=all" class="btn">View all equipment</a>
+                    </div>
+                    <?php
                 }
                 ?>
+
             </div>
         </div>
     </section>
 
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <p>&copy; 2026 AL-Tarteel Investment Co. Ltd. (TICO). All rights reserved.</p>
-        </div>
-    </footer>
+    </main>
 
-</body>
+<?php include_once 'includes/footer.php'; ?>
 
-</html>
+<script>
+(function () {
+    const searchInput = document.getElementById('smartSearch');
+    const sortSelect  = document.getElementById('sortSelect');
+    const grid        = document.getElementById('productGrid');
+    const countEl     = document.getElementById('resultsCount');
+    if (!grid) return;
+
+    const cards = Array.from(grid.querySelectorAll('.product-card'));
+
+    function priceOf(card) {
+        const p = parseFloat(card.dataset.price || '0');
+        return isNaN(p) ? 0 : p;
+    }
+
+    function applySort(mode) {
+        const sorted = cards.slice();
+        if (mode === 'name-asc') {
+            sorted.sort((a, b) => (a.dataset.name || '').localeCompare(b.dataset.name || ''));
+        } else if (mode === 'price-asc' || mode === 'price-desc') {
+            sorted.sort((a, b) => {
+                const pa = priceOf(a), pb = priceOf(b);
+                // Items without a fixed price (RFQ / 0) always sink to the bottom
+                if (pa <= 0 && pb <= 0) return 0;
+                if (pa <= 0) return 1;
+                if (pb <= 0) return -1;
+                return mode === 'price-asc' ? pa - pb : pb - pa;
+            });
+        }
+        sorted.forEach(c => grid.appendChild(c));
+    }
+
+    function applyFilter(term) {
+        term = (term || '').trim().toLowerCase();
+        let visible = 0;
+        cards.forEach(card => {
+            const name = card.dataset.name || '';
+            const hit = !term || name.includes(term);
+            card.style.display = hit ? 'flex' : 'none';
+            if (hit) visible++;
+        });
+
+        if (countEl) {
+            countEl.innerHTML = '<strong>' + visible + '</strong> ' + (visible === 1 ? 'product' : 'products');
+        }
+
+        let emptyMsg = grid.querySelector('.no-results');
+        if (visible === 0 && cards.length) {
+            if (!emptyMsg) {
+                emptyMsg = document.createElement('div');
+                emptyMsg.className = 'no-products-msg no-results';
+                emptyMsg.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>' +
+                    '<p class="no-products-msg__title">No products match &ldquo;' + term.replace(/[<>&]/g, '') + '&rdquo;</p>' +
+                    '<p class="no-products-msg__sub">Try a different keyword or model number.</p>';
+                grid.appendChild(emptyMsg);
+            }
+            emptyMsg.style.display = 'block';
+        } else if (emptyMsg) {
+            emptyMsg.style.display = 'none';
+        }
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', () => applyFilter(searchInput.value));
+    }
+    if (sortSelect) {
+        sortSelect.addEventListener('change', () => {
+            applySort(sortSelect.value);
+            applyFilter(searchInput ? searchInput.value : '');
+        });
+    }
+})();
+</script>
